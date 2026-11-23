@@ -66,9 +66,9 @@ export default function Navbar() {
 
         {/* Desktop nav */}
         <div className="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-wide">
-          <Link href="/" className="hover:text-[#F58220] transition">
+          {/* <Link href="/" className="hover:text-[#F58220] transition">
             Home
-          </Link>
+          </Link> */}
 
           {/* About Dropdown */}
           <div className="relative" ref={dropdownRef}>
