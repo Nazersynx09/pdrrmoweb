@@ -46,7 +46,7 @@ export default function Home() {
         fallback={
           <section className="bg-gray-50 py-8 sm:py-12">
             <div className="mx-auto max-w-6xl px-3 sm:px-6">
-              <div className="aspect-[4/3] animate-pulse rounded-2xl bg-gray-200 sm:aspect-[16/7] lg:aspect-[21/9]" />
+              <div className="aspect-4/3 animate-pulse rounded-2xl bg-gray-200 sm:aspect-16/7 lg:aspect-21/9" />
             </div>
           </section>
         }
