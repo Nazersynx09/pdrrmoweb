@@ -2,8 +2,7 @@
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { Menu, X } from "lucide-react"
-import page from "@/app/resources/page"
+import { ChevronDown, Menu, X } from "lucide-react"
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
@@ -35,7 +34,7 @@ export default function Navbar() {
   }, [])
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = (e: PointerEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setIsAboutOpen(false)
       }
@@ -43,8 +42,8 @@ export default function Navbar() {
         setIsMenuOpen(false)
       }
     }
-    document.addEventListener("mousedown", handleClickOutside)
-    return () => document.removeEventListener("mousedown", handleClickOutside)
+    document.addEventListener("pointerdown", handleClickOutside)
+    return () => document.removeEventListener("pointerdown", handleClickOutside)
   }, [])
 
   return (
@@ -52,32 +51,44 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
         {/* Logo */}
         <div className="flex items-center gap-2">
-  <Image src="/pdrrmoLogo.png" alt="Logo" width={40} height={40} />
-  <span className="font-bold tracking-tight hidden md:block text-sm">
-    <Link href="/" className="hover:text-[#F58220] transition">
-      PDRRMO ILOILO
-    </Link>
-  </span>
-</div>
+          <Link
+            href="/"
+            aria-label="Go to homepage"
+            onClick={() => setIsMenuOpen(false)}
+            className="flex items-center gap-2 hover:text-[#F58220] transition"
+          >
+            <Image src="/pdrrmoLogo.png" alt="PDRRMO Iloilo logo" width={40} height={40} />
+            <span className="font-bold tracking-tight hidden md:block text-sm">
+              PDRRMO ILOILO
+            </span>
+          </Link>
+        </div>
 
         {/* Desktop nav */}
         <div className="hidden lg:flex items-center gap-6 text-xs font-semibold uppercase tracking-wide">
-          <Link href="/" className="hover:text-[#F58220] transition">
+          {/* <Link href="/" className="hover:text-[#F58220] transition">
             Home
-          </Link>
+          </Link> */}
 
           {/* About Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <button
+              type="button"
+              aria-expanded={isAboutOpen}
+              aria-controls="about-dropdown"
               onClick={() => setIsAboutOpen(!isAboutOpen)}
-              className={`uppercase font-semibold tracking-wide transition-colors ${
+              className={`inline-flex items-center gap-1 uppercase font-semibold tracking-wide transition-colors ${
                 isAboutOpen ? "text-[#F58220]" : "text-white hover:text-[#F58220]"
               }`}
             >
               About
+              <ChevronDown
+                aria-hidden="true"
+                className={`h-3.5 w-3.5 transition-transform ${isAboutOpen ? "rotate-180" : ""}`}
+              />
             </button>
             {isAboutOpen && (
-              <div className="absolute top-full left-0 mt-2 w-48 bg-[#001f45] border border-white/10 rounded-md shadow-lg overflow-hidden">
+              <div id="about-dropdown" className="absolute top-full left-0 mt-2 w-48 bg-[#001f45] border border-white/10 rounded-md shadow-lg overflow-hidden">
                 <Link
                   href="/about-pdrrmo"
                   onClick={() => setIsAboutOpen(false)}
@@ -98,6 +109,9 @@ export default function Navbar() {
 
           <Link href="/news" className="hover:text-[#F58220] transition">
             News
+          </Link>
+          <Link href="/videos" className="hover:text-[#F58220] transition">
+            Videos
           </Link>
           <Link href="/programs-services" className="hover:text-[#F58220] transition">
             Programs and Services
@@ -126,6 +140,10 @@ export default function Navbar() {
             Emergency Contact
           </Link>
           <button
+            type="button"
+            aria-label={isMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-navigation"
             className="lg:hidden p-2"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
           >
@@ -136,7 +154,10 @@ export default function Navbar() {
 
       {/* Mobile Menu */}
       {isMenuOpen && (
-        <div className="lg:hidden bg-[#001f45] border-t border-white/10 px-4 py-4">
+        <div
+          id="mobile-navigation"
+          className="lg:hidden max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-y-contain bg-[#001f45] border-t border-white/10 px-4 py-4"
+        >
           <div className="flex flex-col divide-y divide-white/10">
 
             {/*Home link was missing */}
@@ -151,17 +172,21 @@ export default function Navbar() {
               {/* Mobile About Dropdown */}
                 <div className="py-3">
                   <button
+                    type="button"
+                    aria-expanded={isMobileAboutOpen}
+                    aria-controls="mobile-about-dropdown"
                     onClick={() => setIsMobileAboutOpen(!isMobileAboutOpen)}
                     className="w-full flex justify-between items-center text-xs font-semibold uppercase tracking-wide hover:text-[#F58220] transition"
                   >
                     About
-                    <span className="text-white/60">
-                      {isMobileAboutOpen ? "−" : "+"}
-                    </span>
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 text-white/60 transition-transform ${isMobileAboutOpen ? "rotate-180" : ""}`}
+                    />
                   </button>
 
                   {isMobileAboutOpen && (
-                    <div className="flex flex-col gap-4 pl-3 mt-2 border-l border-white/20">
+                    <div id="mobile-about-dropdown" className="flex flex-col gap-4 pl-3 mt-2 border-l border-white/20">
                       <Link
                         href="/about-pdrrmo"
                         onClick={() => {
@@ -189,6 +214,7 @@ export default function Navbar() {
 
             {[
               ["News", "/news"],
+              ["Videos", "/videos"],
               ["Programs and Services", "/programs-services"],
               ["Resources", "/resources"],
               ["Operation Center", "/operation-center"],
