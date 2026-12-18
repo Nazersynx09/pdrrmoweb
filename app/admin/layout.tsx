@@ -33,7 +33,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
+      const appMetadata = session?.user.app_metadata ?? {};
+      const roles = Array.isArray(appMetadata.roles) ? appMetadata.roles : [];
+      const isAdmin =
+        appMetadata.role === 'admin' ||
+        roles.includes('admin');
+
+      if (!session || !isAdmin) {
         router.replace('/login');
       } else {
         setChecking(false);
@@ -42,7 +48,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     checkSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) router.replace('/login');
+      const appMetadata = session?.user.app_metadata ?? {};
+      const roles = Array.isArray(appMetadata.roles) ? appMetadata.roles : [];
+      const isAdmin =
+        appMetadata.role === 'admin' ||
+        roles.includes('admin');
+      if (!session || !isAdmin) router.replace('/login');
     });
 
     return () => subscription.unsubscribe();
