@@ -80,7 +80,8 @@ export default function ResourcesPage() {
   const handleDelete = async (id: string) => {
     if (confirm('Are you sure you want to delete this resource?')) {
       try {
-        await remove(id);
+        await supabaseAdmin.from('resources').delete().eq('id', id);
+        refetch();
       } catch (err) {
         console.error('Error deleting resource:', err);
       }
@@ -90,9 +91,10 @@ export default function ResourcesPage() {
   const toggleActive = async (id: string) => {
     const item = resources.find(r => r.id === id);
     if (!item) return;
-    try {
-      await update(id, { is_active: !item.is_active });
-    } catch (err) {
+    try {      await supabaseAdmin.from('resources').update({ is_active: !item.is_active }).eq('id', id);
+      refetch();
+    }
+    catch (err) {
       console.error('Error toggling active status:', err);
     }
   };

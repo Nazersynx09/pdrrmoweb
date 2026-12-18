@@ -1,25 +1,7 @@
-'use client';
-
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
-import {
-  LayoutDashboard, Newspaper, AlertTriangle,
-  Map, FileText, FileUp, LogOut, Menu, X,
-  GripVertical,
-} from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
-import { supabase } from '@/lib/supabaseClient';
-
-const menuItems = [
-  { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/admin/news', label: 'News & Updates', icon: Newspaper },
-  { href: '/admin/advisories', label: 'Advisories', icon: AlertTriangle },
-  { href: '/admin/hazard-maps', label: 'Hazard Maps', icon: Map },
-  { href: '/admin/resources', label: 'Resources', icon: FileText },
-  { href: '/admin/issuances', label: 'Issuances', icon: FileUp },
-  { href: '/admin/carousel', label: 'Carousel Slides', icon: GripVertical },
-];
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import AdminShell from './AdminShell';
+import { getAuthenticatedUserFromToken, isAdminEmail } from '../api/admin/_auth';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -33,13 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   useEffect(() => {
     const checkSession = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      const appMetadata = session?.user.app_metadata ?? {};
-      const roles = Array.isArray(appMetadata.roles) ? appMetadata.roles : [];
-      const isAdmin =
-        appMetadata.role === 'admin' ||
-        roles.includes('admin');
-
-      if (!session || !isAdmin) {
+      if (!session) {
         router.replace('/login');
       } else {
         setChecking(false);
@@ -48,12 +24,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     checkSession();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      const appMetadata = session?.user.app_metadata ?? {};
-      const roles = Array.isArray(appMetadata.roles) ? appMetadata.roles : [];
-      const isAdmin =
-        appMetadata.role === 'admin' ||
-        roles.includes('admin');
-      if (!session || !isAdmin) router.replace('/login');
+      if (!session) router.replace('/login');
     });
 
     return () => subscription.unsubscribe();

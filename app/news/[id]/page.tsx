@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { parseNewsText, renderNewsText } from "@/lib/renderNewsText";
 import {
   ArrowLeft,
   Calendar,
@@ -68,7 +69,6 @@ export default function NewsDetailPage({
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <div className="h-16 bg-[#002E5D]" />
         <div className="flex items-center justify-center h-[60vh]">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#002E5D]" />
         </div>
@@ -79,7 +79,6 @@ export default function NewsDetailPage({
   if (!news) {
     return (
       <div className="min-h-screen bg-gray-50">
-        <div className="h-16 bg-[#002E5D]" />
         <div className="max-w-4xl mx-auto px-4 py-12 text-center">
           <h2 className="text-2xl font-bold text-gray-900 mb-4">News Not Found</h2>
           <Link
@@ -116,10 +115,33 @@ export default function NewsDetailPage({
   const renderContent = (content: string) => {
     const paragraphs = content.split("\n\n");
     return paragraphs.map((para, index) => {
+      const imageMatch = para.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (imageMatch) {
+        const [, caption, imageUrl] = imageMatch;
+        const plainCaption = parseNewsText(caption).text;
+        return (
+          <figure key={index} className="my-6">
+            <div className="relative aspect-video overflow-hidden rounded-xl bg-gray-100">
+              <Image
+                src={imageUrl}
+                alt={plainCaption}
+                fill
+                sizes="(max-width: 768px) 100vw, 768px"
+                className="object-contain"
+              />
+            </div>
+            {plainCaption && (
+              <figcaption className="mt-2 text-center text-sm text-gray-500">
+                {renderNewsText(caption)}
+              </figcaption>
+            )}
+          </figure>
+        );
+      }
       if (para.startsWith("## ")) {
         return (
           <h2 key={index} className="text-xl font-bold text-gray-900 mt-8 mb-4">
-            {para.replace("## ", "")}
+            {renderNewsText(para.replace("## ", ""))}
           </h2>
         );
       }
@@ -132,7 +154,7 @@ export default function NewsDetailPage({
           >
             {items.map((item, i) => (
               <li key={i} className="ml-4">
-                {item.replace("- ", "")}
+                {renderNewsText(item.replace("- ", ""))}
               </li>
             ))}
           </ul>
@@ -147,7 +169,7 @@ export default function NewsDetailPage({
           >
             {items.map((item, i) => (
               <li key={i} className="ml-4">
-                {item.replace(/^\d+\.\s/, "")}
+                {renderNewsText(item.replace(/^\d+\.\s/, ""))}
               </li>
             ))}
           </ol>
@@ -155,7 +177,7 @@ export default function NewsDetailPage({
       }
       return (
         <p key={index} className="text-gray-700 leading-relaxed my-4">
-          {para}
+          {renderNewsText(para)}
         </p>
       );
     });
@@ -163,8 +185,6 @@ export default function NewsDetailPage({
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="h-16 bg-[#002E5D]" />
-
       <article className="max-w-4xl mx-auto px-4 py-8">
         <Link
           href="/news"
@@ -199,7 +219,7 @@ export default function NewsDetailPage({
         </header>
 
         {displayNews.featured_image && (
-          <div className="relative h-[400px] rounded-xl overflow-hidden mb-8">
+          <div className="relative h-400px rounded-xl overflow-hidden mb-8">
             <Image
               src={displayNews.featured_image}
               alt={displayNews.title}

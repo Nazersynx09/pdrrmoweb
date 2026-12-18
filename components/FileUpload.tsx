@@ -2,10 +2,14 @@
 
 import { useState, useRef } from "react";
 import { Upload, X, FileText, Image as ImageIcon, File, Trash2, Eye } from "lucide-react";
-import { uploadFile } from '@/lib/uploadFile';
+import {
+  IMAGE_COMPRESSION_THRESHOLD_BYTES,
+  MAX_IMAGE_UPLOAD_BYTES,
+  uploadFile,
+} from '@/lib/uploadFile';
 
 interface FileUploadProps {
-  value: string;
+  value?: string | null;
   onChange: (url: string) => void;
   label?: string;
   accept?: string;
@@ -16,8 +20,9 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const isImage = value?.match(/\.(jpg|jpeg|png|gif|webp)$/i);
-  const isPdf = value?.toLowerCase().endsWith('.pdf');
+  const fileUrl = value ?? '';
+  const isImage = fileUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i);
+  const isPdf = fileUrl.toLowerCase().endsWith('.pdf');
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -52,8 +57,17 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
     alert('Please upload a PDF or image file');
     return;
   }
-  if (file.size > 10 * 1024 * 1024) {
-    alert('File must be under 10MB');
+  const maxFileSize = file.type.startsWith('image/') ? MAX_IMAGE_UPLOAD_BYTES : 10 * 1024 * 1024;
+  if (file.size > maxFileSize) {
+    alert(file.type.startsWith('image/') ? "Image exceeds TinyPNG's 500MB limit" : 'File must be under 10MB');
+    return;
+  }
+  if (
+    file.type.startsWith('image/') &&
+    file.size > IMAGE_COMPRESSION_THRESHOLD_BYTES &&
+    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)
+  ) {
+    alert('Images over 5MB must be JPG, PNG, or WebP');
     return;
   }
   setUploading(true);
@@ -75,12 +89,12 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
 
   return (
     <div className="space-y-2">
-      {value ? (
+      {fileUrl ? (
         <div className="relative group">
           {isImage ? (
             <div className="relative h-40 w-full bg-gray-100 rounded-lg overflow-hidden border border-gray-200">
               <img
-                src={value}
+                src={fileUrl}
                 alt="File preview"
                 className="w-full h-full object-contain"
               />
@@ -95,7 +109,7 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
                 <p className="text-xs text-gray-500">Click to preview or download</p>
               </div>
               <a
-                href={value}
+                href={fileUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="p-2 text-gray-500 hover:text-[#002E5D] hover:bg-gray-200 rounded-lg"
@@ -155,7 +169,7 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
                 <p className="text-sm text-gray-500 mt-1">
                   Drag and drop or click to browse
                 </p>
-                <p className="text-xs text-gray-400">PDF, JPG, PNG up to 10MB</p>
+                <p className="text-xs text-gray-400">PDFs up to 10MB; JPG, PNG, or WebP over 5MB are compressed by TinyPNG (up to 500MB)</p>
               </>
             )}
           </div>
@@ -164,7 +178,7 @@ export default function FileUpload({ value, onChange, label, accept = ".pdf,.jpg
 
       <input
         type="text"
-        value={value}
+        value={fileUrl}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Or paste file URL..."
         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#F58220] text-gray-900 placeholder:text-gray-400 text-sm"

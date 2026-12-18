@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ArrowRight } from "lucide-react";
 
-interface Slide {
+export interface CarouselSlide {
   title: string;
   type: string;
   image: string;
@@ -14,32 +14,37 @@ interface Slide {
   ctaLink: string;
 }
 
+type ApiSlide = Omit<CarouselSlide, "ctaLink"> & { cta_link: string | null };
 
-export default function Carousel() {
-  const [slides, setSlides] = useState<Slide[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function Carousel({
+  initialSlides,
+}: {
+  initialSlides?: CarouselSlide[];
+}) {
+  const [slides, setSlides] = useState<CarouselSlide[]>(initialSlides ?? []);
+  const [loading, setLoading] = useState(initialSlides === undefined);
   const [currentSlide, setCurrentSlide] = useState<number>(0);
   const progressRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
   const DURATION = 4000;
   const SWIPE_THRESHOLD = 50;
 
   useEffect(() => {
+    if (initialSlides !== undefined) return;
+
     async function fetchSlides() {
       try {
         const res = await fetch("/api/content/carousel");
-        const data = await res.json();
-        if (data.success && data.data?.length > 0) {
+        const data = (await res.json()) as {
+          success: boolean;
+          data?: ApiSlide[];
+        };
+        if (data.success && data.data && data.data.length > 0) {
           setSlides(
-            data.data.map((s: any) => ({
-              title: s.title,
-              type: s.type,
-              image: s.image,
-              description: s.description,
-              cta: s.cta,
-              ctaLink: s.cta_link,
-            }))
+            data.data.map(({ cta_link, ...slide }) => ({
+              ...slide,
+              ctaLink: cta_link || "/",
+            })),
           );
         }
       } catch (error) {
@@ -49,7 +54,7 @@ export default function Carousel() {
       }
     }
     fetchSlides();
-  }, []);
+  }, [initialSlides]);
 
   const handleNextSlide = () =>
     setCurrentSlide((prev) => (prev + 1) % slides.length);
@@ -57,16 +62,16 @@ export default function Carousel() {
     setCurrentSlide((prev) => (prev - 1 + slides.length) % slides.length);
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.changedTouches[0].screenX;
+    touchStartX.current = e.changedTouches[0]?.clientX ?? null;
   };
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.changedTouches[0].screenX;
-  };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const startX = touchStartX.current;
+    const endX = e.changedTouches[0]?.clientX;
+    touchStartX.current = null;
+    if (startX === null || endX === undefined) return;
 
-  const handleTouchEnd = () => {
-    if (!touchStartX.current || !touchEndX.current) return;
-    const diff = touchStartX.current - touchEndX.current;
+    const diff = startX - endX;
     if (Math.abs(diff) > SWIPE_THRESHOLD) {
       if (diff > 0) {
         handleNextSlide();
@@ -74,8 +79,6 @@ export default function Carousel() {
         handlePrevSlide();
       }
     }
-    touchStartX.current = null;
-    touchEndX.current = null;
   };
 
    useEffect(() => {
@@ -106,10 +109,10 @@ export default function Carousel() {
     <section className="py-8 sm:py-12 bg-gray-50">
       <div className="max-w-6xl mx-auto px-3 sm:px-6">
         <div
-          className="overflow-hidden relative bg-gray-900 rounded-2xl shadow-2xl aspect-[4/3] sm:aspect-[16/7] lg:aspect-[21/9]"
+          className="overflow-hidden relative bg-gray-900 rounded-2xl shadow-2xl aspect-4/3 sm:aspect-16/7 lg:aspect-21/9"
           onTouchStart={handleTouchStart}
-          onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
+          style={{ touchAction: "pan-y" }}
         >
           <div
             className="flex w-full h-full"
@@ -131,8 +134,8 @@ export default function Carousel() {
                   priority={i === 0}
                   unoptimized={slide.image?.startsWith("data:")}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent sm:bg-gradient-to-r sm:from-black/80 sm:via-black/50 sm:to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-transparent sm:bg-linear-to-r sm:from-black/80 sm:via-black/50 sm:to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-transparent" />
 
                 <div className="relative z-10 text-white px-5 pb-8 sm:px-10 sm:pb-0 lg:px-16 max-w-2xl w-full sm:w-auto">
                   <span className="inline-block px-2.5 py-0.5 sm:px-3 sm:py-1 bg-[#F58220] text-[10px] sm:text-xs font-bold uppercase tracking-widest rounded mb-2 sm:mb-4">
@@ -146,6 +149,8 @@ export default function Carousel() {
                   </p>
                   <Link
                     href={slide.ctaLink}
+                    target={/^https:\/\//i.test(slide.ctaLink) ? "_blank" : undefined}
+                    rel={/^https:\/\//i.test(slide.ctaLink) ? "noopener noreferrer" : undefined}
                     className="inline-flex items-center gap-2 bg-[#F58220] hover:bg-orange-600 text-white font-bold text-sm sm:text-base py-2 px-4 sm:py-3 sm:px-6 rounded-lg transition-all"
                   >
                     {slide.cta}
